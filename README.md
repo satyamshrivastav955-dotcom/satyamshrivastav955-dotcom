@@ -19,7 +19,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 |:--|:--|
 | 🔭 **Currently building** | [ARGUS](https://github.com/satyamshrivastav955-dotcom/ai-surveillance), an offline video-intelligence system |
 | 🔬 **Researching** | Token pruning and quantized KV-cache for long-context video VLMs |
-| 💼 **Experience** | ML Engineer Intern at Softron and SkillOrbit |
+| 🎓 **Learning** | Cloud and fintech certifications (AWS) |
 | 🎯 **Focus** | Edge AI, computer vision, cybersecurity, robotics |
 
 <img src="./assets/sec-glance.svg" width="100%" alt="GitHub at a Glance" />
@@ -134,7 +134,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 <img src="./assets/sec-achievements.svg" width="100%" alt="Achievements" />
 
-<img src="./assets/achievements.svg" width="100%" alt="2 national hackathon wins, 4 publications, 2 ML internships" />
+<img src="./assets/achievements.svg" width="100%" alt="2 national hackathon wins, 4 publications, 2 certifications" />
 
 <div align="center">
 
@@ -152,10 +152,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 <a href="https://drive.google.com/file/d/1HHzw4yg203f52CLRhzghn-iNG5n5Hgp1/view?usp=drivesdk">GraphQL AI, ICNGCIS25</a> ·
 <a href="https://drive.google.com/file/d/1v-jaZ8d4oVey-okqdeLjXFkMbgsP6hMc/view?usp=drivesdk">MediSmart, ICETMIS25</a> ·
 <a href="https://drive.google.com/file/d/1A-WLiySdA7d8sr7Dt-2lvzNYS8FxyJZa/view?usp=drivesdk">Finance OCR, ICAST</a><br/>
-<b>Experience:</b>
-<a href="https://drive.google.com/file/d/1hVqqxFKyz78kqeRAUqONeqq7_xRw_KJU/view?usp=drivesdk">Softron</a> ·
-<a href="https://drive.google.com/file/d/13XaB0prLLaKA5wOFmGm0JNPkOV1Gc7Mb/view?usp=drivesdk">SkillOrbit</a> ·
-<a href="https://drive.google.com/file/d/17hN_neLrXRqwfIPHAnCHWnbJ1y4DcpXh/view?usp=drivesdk">ML Specialization</a> ·
+<b>Certifications:</b>
 <a href="https://drive.google.com/file/d/1tNOxzJV-CIR7rDxigZ8g3LmJj1oA4nD0/view?usp=drivesdk">AWS</a> ·
 <a href="https://drive.google.com/file/d/1yUuuT_VlAogilsSrhRqEZpdhsgIOkQ4n/view?usp=drivesdk">Fintech</a>
 </sub>

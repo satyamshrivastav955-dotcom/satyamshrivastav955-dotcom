@@ -65,7 +65,7 @@ def hero():
               f'<animate attributeName="stroke-opacity" values="0.6;0;0.6" dur="{3 + i % 3}s" begin="{i * 0.4}s" repeatCount="indefinite"/>'
               f'</circle>')
     stats = [("2×", "National hackathon\n1st prize"), ("4", "Peer-reviewed\npublications"),
-             ("8", "Systems designed\nand shipped"), ("2", "ML engineering\ninternships")]
+             ("10", "Systems designed\nand shipped"), ("199", "Tests passing in\nGraphQL Sentinel")]
     s = ""
     for i, (n, l) in enumerate(stats):
         x = 48 + i * 170
@@ -73,7 +73,7 @@ def hero():
             s += f'<line x1="{x - 24}" y1="244" x2="{x - 24}" y2="288" stroke="{LINE}"/>'
         s += text(x, 268, n, 30, TXT, 700)
         for j, ln in enumerate(l.split("\n")):
-            s += text(x + (46 if len(n) > 1 else 28), 258 + j * 16, ln, 11.5, MUTED)
+            s += text(x + 12 + 17 * len(n), 258 + j * 16, ln, 11.5, MUTED)
     body = (
         '<rect x=".5" y=".5" width="999" height="319" rx="16" fill="url(#bg)" stroke="#30363d"/>'
         '<rect x=".5" y=".5" width="999" height="319" rx="16" fill="url(#dots)"/>'
@@ -159,8 +159,8 @@ def achievements():
          "Also: ISRO, Vicodathon, ET AI, StudAI, InnovaHack"),
         (PURPLE, "RESEARCH", "4", "Peer-reviewed papers", ["NASA journal", "GraphQL AI security"],
          "Also: MediSmart, Finance OCR"),
-        (GREEN, "EXPERIENCE", "2", "ML engineering internships", ["Softron Kolhapur", "SkillOrbit"],
-         "Also: AWS and Fintech consultant credentials"),
+        (GREEN, "CERTIFICATIONS", "2", "Completed certifications", ["AWS Cloud Technology Consultant", "Fintech Innovations Consultant"],
+         "AWS and Fintech, both completed"),
     ]
     body = ""
     for i, (c, lab, big, cap, items, more) in enumerate(panels):
