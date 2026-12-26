@@ -1,7 +1,8 @@
-<img src="./assets/hero.svg" width="100%" alt="Satyam Shrivastav, AI and Security Engineer" />
+<img src="./assets/hero.svg" width="100%" alt="hii, i am Satyam. Satyam Shrivastav, AI and Security Engineer. A small pixel robot waves, walks around, types on a laptop and says: hiiee! helllo" />
 
 <div align="center">
 
+[![Portfolio](https://img.shields.io/badge/Portfolio-After_the_Fall-E0A458?style=flat-square&logo=vercel&logoColor=white)](https://satyam-after-the-fall.vercel.app)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-satyam--shrivastav-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/satyam-shrivastav-239557392/)
 [![LeetCode](https://img.shields.io/badge/LeetCode-Satyam12Leet-30363d?style=flat-square&logo=leetcode&logoColor=FFA116)](https://leetcode.com/u/Satyam12Leet/)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0002--8658--0327-30363d?style=flat-square&logo=orcid&logoColor=A6CE39)](https://orcid.org/0009-0002-8658-0327)
@@ -17,7 +18,9 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 |  |  |
 |:--|:--|
-| 🔭 **Currently building** | [ARGUS](https://github.com/satyamshrivastav955-dotcom/ai-surveillance), an offline video-intelligence system |
+| 🔭 **Currently building** | [Oculyx](https://github.com/satyamshrivastav955-dotcom/oculyx), a private fall monitor that runs on your own computer |
+| 🚀 **Just shipped** | [worksthere](https://github.com/satyamshrivastav955-dotcom/worksthere) v1.0.0 on [PyPI](https://pypi.org/project/worksthere/), which checks whether a project runs on somebody else's computer |
+| 🎬 **Portfolio** | [After the Fall](https://satyam-after-the-fall.vercel.app), a hand-drawn film you can scroll through |
 | 🔬 **Researching** | Token pruning and quantized KV-cache for long-context video VLMs |
 | 🎓 **Learning** | Cloud and fintech certifications (AWS) |
 | 🎯 **Focus** | Edge AI, computer vision, cybersecurity, robotics |
@@ -105,7 +108,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 <img src="./assets/sec-work.svg" width="100%" alt="Selected Work" />
 
-<a href="https://github.com/satyamshrivastav955-dotcom/ai-surveillance"><img src="./assets/argus.svg" width="100%" alt="ARGUS, offline AI video intelligence" /></a>
+<a href="https://github.com/satyamshrivastav955-dotcom/oculyx"><img src="./assets/oculyx.svg" width="100%" alt="Oculyx, a private fall monitor. In its hardest test it found 46% of the falls, with a false alarm in 2% of the other clips." /></a>
 
 <table>
   <tr>
@@ -118,15 +121,15 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
   </tr>
   <tr>
     <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/face-blockchain-verification"><img src="./assets/card-face.svg" alt="FaceProof" /></a></td>
-    <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/locus-x"><img src="./assets/card-locus.svg" alt="LOCUS-X" /></a></td>
+    <td width="50%"><a href="https://satyamshrivastav955-dotcom.github.io/oculyx/"><img src="./assets/card-oculyx.svg" alt="Oculyx live demo" /></a></td>
   </tr>
   <tr>
-    <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/reprocheck"><img src="./assets/card-repro.svg" alt="ReproCheck" /></a></td>
+    <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/worksthere"><img src="./assets/card-worksthere.svg" alt="worksthere" /></a></td>
     <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/taskorbit"><img src="./assets/card-taskorbit.svg" alt="TaskOrbit" /></a></td>
   </tr>
   <tr>
     <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/student-performance-prediction-system"><img src="./assets/card-student.svg" alt="Student Performance Intelligence" /></a></td>
-    <td width="50%"><a href="https://github.com/satyamshrivastav955-dotcom/argus-vlm-optimization"><img src="./assets/card-more.svg" alt="ARGUS VLM Optimization" /></a></td>
+    <td width="50%"><a href="https://satyam-after-the-fall.vercel.app"><img src="./assets/card-after-the-fall.svg" alt="After the Fall, my interactive portfolio" /></a></td>
   </tr>
 </table>
 
@@ -167,10 +170,11 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 </div>
 
-## 📫 Connect With Me
+<img src="./assets/sec-connect.svg" width="100%" alt="Connect With Me" />
 
 <div align="center">
 
+[![Portfolio](https://img.shields.io/badge/Portfolio-After_the_Fall-E0A458?style=for-the-badge&logo=vercel&logoColor=white)](https://satyam-after-the-fall.vercel.app)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-satyam--shrivastav-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/satyam-shrivastav-239557392/)
 [![GitHub](https://img.shields.io/badge/GitHub-satyamshrivastav955--dotcom-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/satyamshrivastav955-dotcom)
 [![LeetCode](https://img.shields.io/badge/LeetCode-Satyam12Leet-FFA116?style=for-the-badge&logo=leetcode&logoColor=black)](https://leetcode.com/u/Satyam12Leet/)
@@ -186,4 +190,4 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 </div>
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:1f3b5c,100:0d1117&height=110&section=footer&animation=fadeIn" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:1f3b5c,100:0d1117&height=110&section=footer&animation=fadeIn" alt="" />
