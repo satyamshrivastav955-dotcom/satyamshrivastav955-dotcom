@@ -4,7 +4,9 @@
 Run:  python scripts/build_assets.py
 Palette follows GitHub dark: one blue accent, restrained secondary colours.
 """
+import math
 import os
+import random
 import textwrap
 from xml.sax.saxutils import escape
 
@@ -13,7 +15,7 @@ os.makedirs(OUT, exist_ok=True)
 
 BG, CARD, LINE = "#0d1117", "#161b22", "#30363d"
 TXT, MUTED, DIM = "#e6edf3", "#8b949e", "#6e7681"
-BLUE, GREEN, PURPLE, AMBER = "#58a6ff", "#3fb950", "#a371f7", "#d29922"
+BLUE, GREEN, PURPLE, AMBER, RED = "#58a6ff", "#3fb950", "#a371f7", "#d29922", "#f85149"
 SANS = "'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Consolas, Menlo, monospace"
 
@@ -47,6 +49,49 @@ def pills(x, y, tags, color=MUTED):
         out.append(text(cx + w / 2, y + 15, t, 11, color, mono=True, anchor="middle"))
         cx += w + 8
     return "".join(out)
+
+
+# ---------------------------------------------------------------- animation helpers
+def loop(attr, values, dur, times=None, mode=None, begin=0):
+    """An endless <animate>. times are fractions of dur; mode 'discrete' jumps between values."""
+    return (f'<animate attributeName="{attr}" values="{";".join(map(str, values))}" dur="{dur}s"'
+            + (f' keyTimes="{";".join(f"{t:.4g}" for t in times)}"' if times else "")
+            + (f' calcMode="{mode}"' if mode else "") + (f' begin="{begin}s"' if begin else "")
+            + ' repeatCount="indefinite"/>')
+
+
+def turn(kind, values, dur, times=None, mode=None):
+    """An endless <animateTransform>; kind is translate, rotate or scale."""
+    return (loop("transform", values, dur, times, mode)
+            .replace("<animate ", "<animateTransform ").replace(' values=', f' type="{kind}" values=', 1))
+
+
+def during(a, b, dur):
+    """Opacity 1 between seconds a and b of a loop, 0 otherwise."""
+    vals, times = ([1], [0]) if a == 0 else ([0, 1], [0, a / dur])
+    if b < dur:
+        vals, times = vals + [0], times + [b / dur]
+    return loop("opacity", vals, dur, times, "discrete")
+
+
+def rect(x, y, w, h, fill, rx=0, stroke="", inner="", extra=""):
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}"' + (f' rx="{rx}"' if rx else "")
+            + (f' stroke="{stroke}"' if stroke else "") + f' {extra}>{inner}</rect>')
+
+
+def dot(x, y, r, fill, inner="", extra=""):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" {extra}>{inner}</circle>'
+
+
+def line(x1, y1, x2, y2, stroke, w=1.5, extra=""):
+    return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{w}" {extra}/>'
+
+
+def sprite(rows, colors, x, y, s):
+    """Pixel art from strings: each letter is looked up in colors, '.' is empty."""
+    return f'<g shape-rendering="crispEdges">' + "".join(
+        rect(x + i * s, y + j * s, s, s, colors[c])
+        for j, row in enumerate(rows) for i, c in enumerate(row) if c != ".") + "</g>"
 
 
 # ---------------------------------------------------------------- the greeting bot
@@ -85,10 +130,10 @@ def faded(name, a, b):
             f".{name}{{animation:{name} {LOOP}s linear infinite}}")
 
 
-def bubble(cls, x, s, tail, visible=0, typed=None):
+def bubble(cls, x, s, tail, visible=0, typed=None, y=330):
     """A speech bubble. tail is the side the bot is on; typed is a (start, end) in seconds."""
     tw = len(s) * 10
-    w, h, y = tw + 36, 42, 330
+    w, h = tw + 36, 42
     if tail == "right":
         x -= w
     tx = x if tail == "left" else x + w
@@ -110,11 +155,22 @@ def bubble(cls, x, s, tail, visible=0, typed=None):
     return f'<g class="{cls}" opacity="{visible}">{out}</g>', css
 
 
-def bot():
-    """A pixel bot that greets, walks, types and cheers. Returns (css, svg).
+# blinking, breathing, waving arms: what the bot always does
+BOT_LIFE = (
+    "@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}"
+    ".fa{animation:on .44s step-end infinite}.fb{animation:off .44s step-end infinite}"
+    ".caret{animation:on 1s step-end infinite}.lamp{animation:on 1.6s step-end infinite}"
+    "@keyframes blink{0%{opacity:1}94%,100%{opacity:0}}@keyframes blinked{0%{opacity:0}94%,100%{opacity:1}}"
+    ".open{animation:blink 3.4s step-end infinite}.shut{animation:blinked 3.4s step-end infinite}"
+    "@keyframes bob{0%{transform:translateY(0)}50%,100%{transform:translateY(2px)}}.bob{animation:bob .88s step-end infinite}"
+    "@keyframes key{0%{transform:translateY(0)}50%,100%{transform:translateY(-5px)}}"
+    ".ka{animation:key .26s step-end infinite}.kb{animation:key .34s step-end infinite}"
+    "@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}.heart{animation:beat 1.2s ease-in-out infinite}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
 
-    Without animation (reduced motion) it stands still, waves and says hello.
-    """
+
+def bot_parts():
+    """The bot's drawings, on a grid of 16 by 15 bot pixels."""
     shell, shade, screen, glow, pink = BLUE, "#1f6feb", "#0b1526", "#a5d6ff", "#ff7b9c"
 
     legs_stand = px(5, 13, 2, 2, shade) + px(9, 13, 2, 2, shade)
@@ -135,16 +191,25 @@ def bot():
         + f'<g class="shut" opacity="0">{px(4.5, 5, 2, .5, glow)}{px(9.5, 5, 2, .5, glow)}</g>'
         + px(4, 6, 1, 1, pink) + px(11, 6, 1, 1, pink) + px(7, 6, 2, 1, glow)
         + px(4, 9, 8, 4, shell) + px(7, 10, 2, 1, pink).replace("<rect", '<rect class="heart"'))
+    waving = (px(2, 10, 2, 3, shade) + f'<g class="fa">{wave_a}</g><g class="fb" opacity="0">{wave_b}</g>')
+    hands = f'<g class="ka">{px(2, 13, 2, 1, shade)}</g><g class="kb">{px(12, 13, 2, 1, shade)}</g>'
+    return body, legs_stand, step_a, step_b, arms_down, waving, arms_up, laptop + hands
 
+
+def bot():
+    """A pixel bot that greets, walks, types and cheers. Returns (css, svg).
+
+    Without animation (reduced motion) it stands still, waves and says hello.
+    """
+    body, legs_stand, step_a, step_b, arms_down, waving, arms_up, laptop = bot_parts()
     walks = [(GREET[1], TYPE[0]), (TYPE[1], CHEER[0]), (CHEER[1], LOOP)]
     figure = (f'<g class="legs"><g>{legs_stand}</g></g>'
               f'<g class="walk" opacity="0"><g class="fa">{step_a}</g><g class="fb" opacity="0">{step_b}</g></g>'
               f'<g class="bob">{body}'
               f'<g class="down" opacity="0">{arms_down}</g>'
-              f'<g class="wave">{px(2, 10, 2, 3, shade)}<g class="fa">{wave_a}</g><g class="fb" opacity="0">{wave_b}</g></g>'
+              f'<g class="wave">{waving}</g>'
               f'<g class="up" opacity="0">{arms_up}</g></g>'
-              f'<g class="lap" opacity="0">{laptop}'
-              f'<g class="ka">{px(2, 13, 2, 1, shade)}</g><g class="kb">{px(12, 13, 2, 1, shade)}</g></g>')
+              f'<g class="lap" opacity="0">{laptop}</g>')
 
     hop, hops, t = "", 5, CHEER[0]
     each = (CHEER[1] - CHEER[0]) / hops
@@ -170,21 +235,25 @@ def bot():
         f".b1{{animation:b1 {LOOP}s linear infinite}}"
         + faded("b2", 3.2, GREET[1]) + faded("b3", *TYPE) + faded("b4", *CHEER)
         + "".join(c for _, c in says)
-        + "@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}"
-        ".fa{animation:on .44s step-end infinite}.fb{animation:off .44s step-end infinite}"
-        ".caret{animation:on 1s step-end infinite}.lamp{animation:on 1.6s step-end infinite}"
-        "@keyframes blink{0%{opacity:1}94%,100%{opacity:0}}@keyframes blinked{0%{opacity:0}94%,100%{opacity:1}}"
-        ".open{animation:blink 3.4s step-end infinite}.shut{animation:blinked 3.4s step-end infinite}"
-        "@keyframes bob{0%{transform:translateY(0)}50%,100%{transform:translateY(2px)}}.bob{animation:bob .88s step-end infinite}"
-        "@keyframes key{0%{transform:translateY(0)}50%,100%{transform:translateY(-5px)}}"
-        ".ka{animation:key .26s step-end infinite}.kb{animation:key .34s step-end infinite}"
-        "@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}.heart{animation:beat 1.2s ease-in-out infinite}"
-        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
+        + BOT_LIFE)
     ground = f'<line x1="48" y1="{FLOOR}" x2="952" y2="{FLOOR}" stroke="{LINE}" stroke-width="2" stroke-dasharray="6 6"/>'
     svg = (ground + "".join(b for b, _ in says)
            + f'<g class="go" transform="translate({X_GREET} {top})" shape-rendering="crispEdges">'
              f'<g class="hop">{figure}</g></g>')
     return css, svg
+
+
+def goodbye():
+    """The same bot at the bottom of the page, waving goodbye."""
+    W, H, x, top = 1000, 140, 300, 28
+    body, legs, _, _, _, waving, _, _ = bot_parts()
+    bye, _ = bubble("s1", x + 124, "byeee! come back soon :)", "left", 1, y=top + 12)
+    psst, _ = bubble("s2", x + 124, "psst, say hii to my human", "left", 1, y=top + 12)
+    svg = (rect(0, 0, W, H, BG, 12)
+           + line(48, top + 90, 952, top + 90, LINE, 2, 'stroke-dasharray="6 6"')
+           + f'<g>{during(0, 5, 10)}{bye}</g><g opacity="0">{during(5, 10, 10)}{psst}</g>'
+           + f'<g transform="translate({x} {top})" shape-rendering="crispEdges">{legs}<g class="bob">{body}{waving}</g></g>')
+    save("bye.svg", W, H, svg, f"<style>{BOT_LIFE}</style>")
 
 
 # ---------------------------------------------------------------- hero
@@ -234,29 +303,301 @@ def hero():
 # ---------------------------------------------------------------- section headers
 def section(slug, num, title, sub=""):
     W, H = 1000, 64
-    tw = len(title) * 13.5
-    body = (text(0, 40, num, 13, BLUE, 600, mono=True)
-            + text(34, 40, title, 24, TXT, 700, extra='letter-spacing="-0.4"')
-            + (text(34 + tw + 18, 39, sub, 13, DIM) if sub else "")
-            + f'<line x1="0" y1="58" x2="1000" y2="58" stroke="{LINE}"/>'
-            + f'<line x1="0" y1="58" x2="64" y2="58" stroke="{BLUE}" stroke-width="2"/>')
-    save(f"sec-{slug}.svg", W, H, body)
+    # the dark background keeps the light title readable for visitors on GitHub's light theme
+    body = (rect(0, 0, W, H, BG, 8)
+            + text(8, 40, num, 14, BLUE, 600, mono=True)
+            + f'<text x="42" y="40" font-size="25" fill="{TXT}" font-weight="700" letter-spacing="-0.4">{escape(title)}'
+            + (f'<tspan dx="14" font-size="14" font-weight="400" letter-spacing="0" fill="{MUTED}">{escape(sub)}</tspan>' if sub else "")
+            + '</text>'
+            + line(8, 58, 992, 58, LINE, 1) + line(8, 58, 72, 58, BLUE, 2)
+            + f'<g opacity="0">{loop("opacity", [0, 1, 1, 0, 0], 7, [0, .06, .5, .62, 1])}'
+            + f'<rect x="0" y="57" width="70" height="2" fill="url(#p)">{loop("x", [40, 922, 922], 7, [0, .62, 1])}</rect></g>')
+    save(f"sec-{slug}.svg", W, H, body,
+         f'<linearGradient id="p"><stop offset="0" stop-color="{BLUE}" stop-opacity="0"/>'
+         f'<stop offset="1" stop-color="#a5d6ff"/></linearGradient>')
+
+
+# ---------------------------------------------------------------- card scenes
+# Each scene is a small looping illustration, 490 by 132, drawn in the card's colour.
+SW, SH = 490, 132
+
+
+def scene_voice(c):
+    """A noisy voice goes through a shield and comes out calm."""
+    rnd, out, mid = random.Random(7), "", 82
+    for i in range(38):
+        x = 24 + i * 11.7
+        if 206 < x < 284:
+            continue
+        noisy = x < 245
+        hs = [rnd.randint(8, 66) if noisy else rnd.randint(5, 18) for _ in range(5)]
+        hs.append(hs[0])
+        dur = round(rnd.uniform(1.3, 2.2) * (1 if noisy else 1.8), 2)
+        out += rect(round(x, 1), mid - hs[0] / 2, 5, hs[0], c if noisy else GREEN, 2.5, extra='opacity=".85"',
+                    inner=loop("height", hs, dur) + loop("y", [mid - h / 2 for h in hs], dur))
+    shield = "M245 44 l30 11 v24 c0 20 -13 33 -30 41 c-17 -8 -30 -21 -30 -41 v-24 z"
+    return (out + f'<path d="{shield}" fill="{c}" fill-opacity=".14" stroke="{c}" stroke-width="2"/>'
+            f'<path d="{shield}" fill="none" stroke="{c}" stroke-width="2">{loop("stroke-width", [2, 12], 2.4)}{loop("stroke-opacity", [.5, 0], 2.4)}</path>'
+            f'<path d="M233 81 l9 9 l16 -18" fill="none" stroke="{TXT}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def scene_query(c):
+    """A query fans out; the gate stops the flood and lets one request through."""
+    out, kids, leaves = "", [(128, 54), (128, 84), (128, 114)], []
+    for i, (kx, ky) in enumerate(kids):
+        out += line(62, 84, kx, ky, c, 1.5, 'stroke-opacity=".45"')
+        for k in range(3):
+            leaf = (196, 48 + (i * 3 + k) * 9)
+            leaves.append(leaf)
+            out += line(kx, ky, *leaf, c, 1.2, 'stroke-opacity=".35"')
+    out += "".join(dot(*q, 5, c) for q in kids) + dot(62, 84, 9, c) + "".join(dot(*q, 3, c) for q in leaves)
+    for i, (lx, ly) in enumerate(leaves):
+        good = i == 4
+        dur = 2.8
+        end = 392 if good else 262
+        out += (f'<circle cy="{ly}" r="3.5" fill="{GREEN if good else RED}" opacity="0">'
+                + loop("cx", [lx, end, end], dur, [0, .7 if good else .4, 1], begin=round(i * .23, 2))
+                + loop("opacity", [0, 1, 1, 0, 0], dur, [0, .05, .66 if good else .36, .74 if good else .46, 1], begin=round(i * .23, 2)) + '</circle>')
+    out += rect(268, 42, 7, 82, c, 3.5) + rect(268, 42, 7, 82, c, 3.5, inner=loop("opacity", [.6, 0, .6], 1.4), stroke=c, extra='stroke-width="6"')
+    for i in range(3):
+        out += (rect(400, 50 + i * 23, 62, 18, BG, 4, LINE) + line(422, 59 + i * 23, 454, 59 + i * 23, LINE, 2)
+                + dot(411, 59 + i * 23, 3, GREEN, loop("opacity", [1, .3, 1], 1.6 + i * .3)))
+    return out
+
+
+def scene_traffic(c):
+    """Network traffic scrolls by; the odd spike is flagged."""
+    rnd, step = random.Random(3), 14
+    n = SW // step
+    ys = [96 + rnd.randint(-9, 9) for _ in range(n)]
+    at = 21
+    ys[at - 1], ys[at], ys[at + 1] = 92, 48, 94
+    pts = [(i * step, ys[i % n]) for i in range(2 * n + 1)]
+    path = " ".join(f"{x},{y}" for x, y in pts)
+    marks = "".join(
+        dot(x, y, 4.5, RED) + dot(x, y, 5, "none", loop("r", [5, 17], 1.3) + loop("stroke-opacity", [.9, 0], 1.3), f'stroke="{RED}" stroke-width="2"')
+        for x, y in pts if y == 48)
+    grid = "".join(line(0, y, SW, y, LINE, 1, 'stroke-opacity=".5"') for y in (58, 80, 102, 124))
+    return (grid + f'<g>{turn("translate", ["0 0", f"-{n * step} 0"], 14)}'
+            f'<polygon points="0,132 {path} {pts[-1][0]},132" fill="{c}" fill-opacity=".12"/>'
+            f'<polyline points="{path}" fill="none" stroke="{c}" stroke-width="2" stroke-linejoin="round"/>{marks}</g>')
+
+
+def scene_arm(c):
+    """A two-joint arm moves a cube. The joint angles come from inverse kinematics."""
+    bx, by, l1, l2 = 170, 92, 85, 78
+    a, b, up = (246, 104), (322, 104), 66
+    way = [(0, (284, 56)), (.12, (a[0], up)), (.22, a), (.28, a), (.38, (a[0], up)), (.52, (b[0], up)), (.62, b),
+           (.68, b), (.78, (b[0], up)), (1, (284, 56))]
+    a1s, a2s, cubes, ts = [], [], [], []
+    for i in range(61):
+        t = i / 60
+        (t0, p0), (t1, p1) = next((u, v) for u, v in zip(way, way[1:]) if u[0] <= t <= v[0])
+        f = (t - t0) / (t1 - t0)
+        x, y = p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f
+        d = math.hypot(x - bx, y - by)
+        th = math.atan2(y - by, x - bx) - math.acos((l1 ** 2 + d ** 2 - l2 ** 2) / (2 * l1 * d))
+        ex, ey = bx + l1 * math.cos(th), by + l1 * math.sin(th)
+        a1s.append(f"{math.degrees(th):.1f} {bx} {by}")
+        a2s.append(f"{math.degrees(math.atan2(y - ey, x - ex) - th):.1f} {bx + l1} {by}")
+        cubes.append(f"{x:.1f} {y:.1f}" if .25 <= t <= .65 else (f"{a[0]} {a[1]}" if t < .25 else f"{b[0]} {b[1]}"))
+        ts.append(t)
+    dur = 7
+    return (line(60, 118, 430, 118, LINE, 2)
+            + rect(a[0] - 22, 120, 44, 3, DIM, 1.5) + rect(b[0] - 22, 120, 44, 3, GREEN, 1.5)
+            + f'<g><g>{loop("opacity", [0, 1, 1, 0, 0], dur, [0, .08, .9, .97, 1])}<g>{turn("translate", cubes, dur, ts)}{rect(-9, -4, 18, 18, c, 3)}</g></g></g>'
+            + rect(bx - 20, by + 6, 40, 20, "#484f58", 4)
+            + f'<g>{turn("rotate", a1s, dur, ts)}{line(bx, by, bx + l1, by, TXT, 10, "stroke-linecap=\"round\"")}'
+            + f'<g>{turn("rotate", a2s, dur, ts)}{line(bx + l1, by, bx + l1 + l2 - 6, by, "#c9d1d9", 8, "stroke-linecap=\"round\"")}'
+            + dot(bx + l1 + l2 - 4, by, 5, c) + '</g>' + dot(bx + l1, by, 7, c) + '</g>' + dot(bx, by, 9, c)
+            + f'<g opacity="0">{during(4.9, 6.6, dur)}{dot(372, 74, 15, GREEN, "", "fill-opacity=\".18\"")}'
+            + f'<path d="M365 74 l5 6 l10 -12" fill="none" stroke="{GREEN}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+
+def scene_chain(c):
+    """A picture is scanned, then its record is linked block by block."""
+    x, y, w, h = 36, 44, 104, 76
+    out = (f'<clipPath id="pic"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6"/></clipPath>'
+           f'<g clip-path="url(#pic)">{rect(x, y, w, h, "#13263a")}{dot(114, 62, 8, AMBER)}'
+           f'<path d="M36 120 L70 78 L92 102 L108 86 L140 120 Z" fill="#2b5d4a"/><path d="M36 120 L70 78 L82 91 L58 120 Z" fill="#357a5e"/>'
+           f'<rect x="{x}" y="{y}" width="{w}" height="3" fill="{c}">{loop("y", [y, y + h, y], 3.6)}</rect></g>'
+           + rect(x, y, w, h, "none", 6, c, extra='stroke-width="1.5"'))
+    for i, tag in enumerate(["9f2c", "a81e", "07bd"]):
+        bx = 184 + i * 100
+        out += (line(bx - 36 + (0 if i else -4), 82, bx, 82, c, 2, 'stroke-dasharray="5 4"').replace("/>", f'>{loop("stroke-dashoffset", [18, 0], 1.2)}</line>')
+                + rect(bx, 58, 64, 48, BG, 8, LINE)
+                + rect(bx, 58, 64, 48, c, 8, c, loop("opacity", [0, 0, 1, 1, 0], 6, [0, .12 + i * .2, .18 + i * .2, .92, 1]), 'fill-opacity=".16" stroke-width="2" opacity="0"')
+                + text(bx + 32, 87, tag, 15, TXT, 600, mono=True, anchor="middle"))
+    return out
+
+
+def person(x, y, dur, t0, t1, color=TXT):
+    """A stick figure standing on (x, y) that falls between seconds t0 and t1."""
+    limbs = [(0, -56, 0, -28), (0, -28, -9, 0), (0, -28, 9, 0), (0, -48, -13, -34), (0, -48, 13, -34)]
+    times = [0, t0 / dur, t1 / dur, .97, 1]
+    return (f'<g transform="translate({x} {y})"><g>'
+            + turn("translate", ["0 0", "0 0", "-6 -14", "-6 -14", "0 0"], dur, times) + "<g>"
+            + turn("rotate", ["0 0 0", "0 0 0", "86 0 0", "86 0 0", "0 0 0"], dur, times)
+            + dot(0, -65, 9, color) + "".join(line(*l, color, 5, 'stroke-linecap="round"') for l in limbs) + "</g></g></g>")
+
+
+def scene_player(c):
+    """The demo: a recording plays, and the alarm band appears at the fall."""
+    dur, x, w = 8, 105, 280
+    return (rect(x, 38, w, 88, BG, 8, LINE) + rect(x + 1, 39, w - 2, 14, "#21262d", 7)
+            + "".join(dot(x + 12 + i * 10, 46, 2.6, k) for i, k in enumerate((RED, AMBER, GREEN)))
+            + f'<g transform="translate(245 104) scale(.62)">{person(-30, 0, dur, 3.4, 4)}</g>'
+            + line(x + 14, 106, x + w - 14, 106, LINE, 1.5)
+            + f'<g opacity="0">{during(4.8, 7.7, dur)}{rect(x + 1, 53, w - 2, 15, RED, extra="fill-opacity=\".9\"")}'
+            + text(245, 64.5, "somebody fell", 11, "#fff", 700, anchor="middle") + "</g>"
+            + rect(x + 14, 114, w - 28, 4, LINE, 2)
+            + rect(x + 14, 114, 0, 4, c, 2, inner=loop("width", [0, w - 28], dur))
+            + dot(x + 14 + (w - 28) * 3.7 / 8, 116, 4, RED)
+            + dot(x + 14, 116, 5.5, TXT, loop("cx", [x + 14, x + w - 14], dur)))
+
+
+def scene_terminal(c):
+    """The command is typed, three steps pass, and the verdict appears."""
+    dur, cmd = 7, "uvx worksthere"
+    n = len(cmd)
+    x, tw = 84, n * 9
+    typed = [i * 9 for i in range(n + 1)]
+    times = [.05 + .25 * i / n for i in range(n + 1)]
+    out = (rect(48, 38, 394, 88, BG, 8, LINE) + rect(49, 39, 392, 14, "#21262d", 7)
+           + "".join(dot(60 + i * 10, 46, 2.6, k) for i, k in enumerate((RED, AMBER, GREEN)))
+           + text(66, 76, "$", 15, c, 700, mono=True) + text(x, 76, cmd, 15, TXT, 500, mono=True, extra=f'textLength="{tw}"')
+           + f'<g>{turn("translate", ["0 0"] + [f"{v} 0" for v in typed], dur, [0] + times, "discrete")}'
+           + rect(x, 62, tw + 12, 19, BG) + rect(x + 1, 63, 8, 16, c, inner=loop("opacity", [1, 0], 1, [0, .5], "discrete")) + "</g>")
+    for i, step in enumerate(["install", "build", "test"]):
+        sx = 66 + i * 86
+        out += (f'<g opacity="0">{during(2.6 + i * .7, dur, dur)}'
+                f'<path d="M{sx} 104 l4 5 l8 -10" fill="none" stroke="{c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+                + text(sx + 18, 109, step, 13.5, MUTED, mono=True) + "</g>")
+    return (out + f'<g opacity="0">{during(4.8, dur, dur)}{rect(338, 90, 88, 27, c, 6)}'
+            + text(382, 109, "WORKS", 15, BG, 700, mono=True, anchor="middle") + "</g>")
+
+
+def scene_kanban(c):
+    """A task card travels across the board."""
+    out, dur = "", 8
+    for i, (color, cards) in enumerate([(DIM, 2), (AMBER, 1), (GREEN, 2)]):
+        x = 52 + i * 134
+        out += rect(x, 40, 118, 88, BG, 8, LINE) + rect(x + 10, 49, 40, 5, color, 2.5)
+        for k in range(cards):
+            y = 82 + k * 21 if i != 1 else 103
+            out += rect(x + 9, y, 100, 17, CARD, 4, LINE) + rect(x + 16, y + 7, 46 + 14 * k, 3, DIM, 1.5)
+    stops = [61, 61, 195, 195, 329, 329]
+    out += (f'<g>{turn("translate", [f"{v} 60" for v in stops], dur, [0, .2, .32, .55, .67, 1])}'
+            f'<g>{loop("opacity", [0, 1, 1, 0], dur, [0, .06, .93, 1])}'
+            + rect(0, 0, 100, 18, c, 4) + rect(7, 8, 52, 3, "#fff", 1.5) + dot(89, 9, 4, "#fff") + "</g></g>")
+    return out
+
+
+def scene_shap(c):
+    """Feature contributions push a prediction up or down."""
+    out = line(245, 40, 245, 126, DIM, 1.5, 'stroke-dasharray="3 3"')
+    for i, w in enumerate([150, -112, 86, -58, 34]):
+        y, a = 43 + i * 17, abs(w)
+        t = [0, .12 + i * .05, .85, 1]
+        grow = loop("width", [0, a, a, 0], 6, t)
+        if w < 0:
+            grow += loop("x", [245, 245 - a, 245 - a, 245], 6, t)
+        out += rect(245 if w > 0 else 245 - a, y, a, 11, c if w > 0 else RED, 3, inner=grow)
+        out += rect(24 if w > 0 else 410, y + 4, 56 - i * 6, 3, LINE, 1.5)
+    return out
+
+
+def scene_city(c):
+    """The ruined city of the portfolio at dusk: a giant wakes, two people carry a lamp."""
+    rnd = random.Random(12)
+
+    def skyline(seed, lo, hi, fill):
+        r, x, d = random.Random(seed), 0, "M0 132"
+        while x < SW:
+            w, top = r.randint(18, 40), 132 - r.randint(lo, hi)
+            d += f" L{x} {top} L{x + w * .6:.0f} {top - r.randint(0, 7)} L{x + w} {top + r.randint(0, 6)}"
+            x += w
+        return f'<path d="{d} L{SW} 132 Z" fill="{fill}"/>'
+
+    giant = "M318 132 V84 h10 V66 h9 V54 h30 v12 h9 v18 h10 v48 h-13 v-24 h-42 v24 z"
+    eyes = "".join(rect(x, 60, 7, 4, RED, inner=loop("opacity", [1, 1, .15, 1], 4, [0, .8, .9, 1])) for x in (341, 356))
+    embers = ""
+    for i in range(12):
+        x, dur = rnd.randint(20, 470), round(rnd.uniform(4, 8), 1)
+        embers += (f'<circle cx="{x}" cy="130" r="1.6" fill="#ffc46b" opacity="0">{loop("cy", [128, rnd.randint(36, 60)], dur, begin=round(i * .6, 1))}'
+                   f'{loop("opacity", [0, .9, 0], dur, begin=round(i * .6, 1))}{loop("cx", [x, x + rnd.randint(-24, 24)], dur, begin=round(i * .6, 1))}</circle>')
+    folk = "".join(dot(x, 113, 3, "#05080d") + rect(x - 2.5, 116, 5, 12, "#05080d", 2) for x in (150, 163))
+    lamp = dot(172, 119, 15, "#ffc46b", loop("opacity", [.35, .2, .35], 2.2), 'opacity=".3"') + dot(172, 119, 2.6, "#ffe2ad")
+    return (f'<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151b2b"/>'
+            f'<stop offset=".6" stop-color="#5b3424"/><stop offset="1" stop-color="{c}"/></linearGradient>'
+            + rect(0, 0, SW, SH, "url(#dusk)") + dot(236, 92, 30, "#ffb454", extra='opacity=".85"')
+            + skyline(4, 26, 62, "#33262a") + f'<path d="{giant}" fill="#1c1a22"/>' + eyes
+            + skyline(9, 8, 30, "#10131b") + rect(0, 126, SW, 6, "#0a0d13") + lamp + folk + embers)
+
+
+def camera_view(x, y):
+    """Oculyx's own scene: somebody falls, the box changes, a second look, the alarm."""
+    w, h, dur, floor = 250, 192, 9, 158
+    states = [(0, 3.4, BLUE, "person"), (3.4, 5.2, AMBER, "possible fall"),
+              (5.2, 6.8, PURPLE, "second look"), (6.8, dur, RED, "alarm raised")]
+    out = (f'<g transform="translate({x} {y})">' + rect(0, 0, w, h, "#0a0f16", 12, LINE)
+           + rect(12, 34, 58, 48, "#101a28", 4, "#1f2b3d") + line(41, 34, 41, 82, "#1f2b3d")
+           + line(1, floor, w - 1, floor, "#26364d", 2)
+           + rect(172, 122, 66, 13, "#1c2a3f", 3) + rect(176, 135, 5, 23, "#1c2a3f") + rect(229, 135, 5, 23, "#1c2a3f")
+           + person(74, floor - 2, dur, 3, 3.6))
+    t = [0, 3 / dur, 3.6 / dur, .97, 1]
+    for a, b, color, label in states:
+        chip = len(label) * 7.4 + 16
+        box = (loop("x", [50, 50, 64, 64, 50], dur, t) + loop("y", [76, 76, 124, 124, 76], dur, t)
+               + loop("width", [48, 48, 92, 92, 48], dur, t) + loop("height", [84, 84, 36, 36, 84], dur, t))
+        out += (f'<g opacity="{int(a == 0)}">{during(a, b, dur)}'
+                + rect(50, 76, 48, 84, color, 4, color, box, 'fill-opacity=".08" stroke-width="2"')
+                + rect(w - chip - 10, 10, chip, 22, color, 5)
+                + text(w - 10 - chip / 2, 25.5, label, 12, BG, 700, mono=True, anchor="middle") + "</g>")
+    return (out + dot(18, 20, 4, RED, loop("opacity", [1, .2, 1], 1.6)) + text(29, 24.5, "LIVE VIEW", 10.5, MUTED, 600, mono=True, spacing=1)
+            + text(w / 2, 180, "illustration", 10.5, DIM, anchor="middle") + "</g>")
+
+
+ICONS = [
+    (["..XXXXXXX..", "XXXoXXXXXXX", "X.XoXXXXX.X", "X.XoXXXXX.X", ".XXXXXXXXX.", "...XXXXX...",
+      "....XXX....", ".....X.....", "....XXX....", "...YYYYY..."], {"X": "#e3b341", "o": "#fff3c4", "Y": "#8b6a1f"}),
+    ([".WWWWWWW...", ".WWWWWWWW..", ".WWBBBBWWW.", ".WWWWWWWWW.", ".WWBBBBBWW.", ".WWWWWWWWW.",
+      ".WWBBBBBWW.", ".WWWWWWWWW.", ".WWBBBWWWW.", ".WWWWWWWWW."], {"W": "#e6edf3", "B": PURPLE}),
+    ([".BB.....BB.", "..BB...BB..", "...BB.BB...", "....GGG....", "...GGGGG...", "..GGGYGGG..",
+      "..GGYYYGG..", "..GGGYGGG..", "...GGGGG...", "....GGG...."], {"B": BLUE, "G": GREEN, "Y": "#d2ffd9"}),
+]
 
 
 # ---------------------------------------------------------------- project cards
-def card(slug, cat, color, title, desc, tags, metric=""):
-    W, H = 490, 238
-    body = (f'<rect x=".5" y=".5" width="489" height="237" rx="12" fill="{CARD}" stroke="{LINE}"/>'
-            f'<rect x="1" y="24" width="3" height="22" rx="1.5" fill="{color}"/>'
-            + f'<circle cx="26" cy="35" r="4" fill="{color}"/>'
-            + text(38, 39, cat, 11, color, 600, mono=True, spacing=1.5)
-            + text(466, 39, "↗", 16, DIM, anchor="end")
-            + text(24, 76, title, 21, TXT, 700, extra='letter-spacing="-0.3"')
-            + wrapped(24, 104, desc, 66)
-            + f'<line x1="24" y1="156" x2="466" y2="156" stroke="{LINE}"/>'
-            + text(24, 180, metric, 12.5, color, 600, mono=True)
-            + pills(24, 198, tags))
-    save(f"card-{slug}.svg", W, H, body)
+def card(slug, cat, color, title, desc, tags, metric, scene):
+    W, H = 490, 326
+    body = (f'<clipPath id="top"><path d="M1 13 a12 12 0 0 1 12 -12 h464 a12 12 0 0 1 12 12 v119 h-488 z"/></clipPath>'
+            + rect(.5, .5, 489, 325, CARD, 12, LINE)
+            + f'<g clip-path="url(#top)">{rect(0, 0, SW, SH, BG)}{rect(0, 0, SW, SH, "url(#dots)")}{rect(0, 0, SW, SH, "url(#glow)")}'
+            + scene(color) + '</g>'
+            + line(1, SH, 489, SH, LINE, 1)
+            + rect(14, 10, len(cat) * 8.1 + 32, 22, BG, 11, extra='fill-opacity=".82"')
+            + dot(27, 21, 3.5, color) + text(37, 25, cat, 11, color, 600, mono=True, spacing=1.5)
+            + text(466, 27, "↗", 17, MUTED, anchor="end")
+            + text(24, 166, title, 23, TXT, 700, extra='letter-spacing="-0.3"')
+            + wrapped(24, 192, desc, 64, 14.5, "#9da7b3", 21)
+            + text(24, 268, metric, 13, color, 600, mono=True)
+            + pills(24, 286, tags))
+    defs = (f'<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" fill-opacity=".05"/></pattern>'
+            f'<radialGradient id="glow" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="{color}" stop-opacity=".16"/>'
+            f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>')
+    save(f"card-{slug}.svg", W, H, body, defs)
+
+
+def now(slug, color, label, title, desc):
+    """A small link card for the About section."""
+    W, H = 326, 128
+    body = (rect(.5, .5, 325, 127, CARD, 12, LINE) + rect(20, 0, 60, 3, color, 1.5)
+            + dot(26, 30, 4, color) + dot(26, 30, 4, "none", loop("r", [4, 11], 2) + loop("stroke-opacity", [.8, 0], 2), f'stroke="{color}"')
+            + text(42, 34.5, label, 12, color, 600, mono=True, spacing=1.2) + text(306, 35, "↗", 16, MUTED, anchor="end")
+            + text(20, 68, title, 23, TXT, 700, extra='letter-spacing="-0.3"')
+            + wrapped(20, 92, desc, 41, 14.5, "#9da7b3", 20))
+    save(f"now-{slug}.svg", W, H, body)
 
 
 # ---------------------------------------------------------------- Oculyx flagship
@@ -283,9 +624,9 @@ def oculyx():
             + text(40, 134, "A private fall monitor that runs on your own computer", 17, MUTED)
             + wrapped(40, 164, "Notices when somebody seems to fall, takes a second look with a vision-language model, then raises "
                       "the alarm. No cloud, no telemetry, no face recognition. Tested only on recorded, acted clips so "
-                      "far, not yet on a live webcam or in a real home.", 105, 14, MUTED, 22)
+                      "far, not yet on a live webcam or in a real home.", 98, 14, MUTED, 22)
             + text(40, 238, "Hardest test: 123 of 266 falls found (46%)  ·  false alarm in 18 of 950 other clips (2%)", 12.5, BLUE, 600, mono=True)
-            + s)
+            + camera_view(712, 40) + s)
     defs = ('<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1117"/>'
             '<stop offset="1" stop-color="#152238"/></linearGradient>')
     save("oculyx.svg", W, H, body, defs)
@@ -310,7 +651,9 @@ def achievements():
                  + text(x + 26, 40, lab, 11, c, 600, mono=True, spacing=2)
                  + text(x + 24, 106, big, 54, TXT, 700, extra='letter-spacing="-2"')
                  + text(x + 24 + len(big) * 33 + 14, 100, cap, 13, MUTED)
-                 + f'<line x1="{x + 24}" y1="130" x2="{x + 296}" y2="130" stroke="{LINE}"/>')
+                 + f'<line x1="{x + 24}" y1="130" x2="{x + 296}" y2="130" stroke="{LINE}"/>'
+                 + f'<g>{turn("translate", ["0 0", "0 -5", "0 0"], 3 + i * .4)}'
+                 + sprite(*ICONS[i], x + 248, 30, 4) + '</g>')
         for j, it in enumerate(items):
             body += (f'<circle cx="{x + 30}" cy="{157 + j * 26 - 4}" r="3" fill="{c}"/>'
                      + text(x + 44, 157 + j * 26, it, 14, TXT, 500))
@@ -320,60 +663,64 @@ def achievements():
 
 def main():
     hero()
+    goodbye()
     for slug, num, title, sub in [
         ("about", "01", "About", ""),
-        ("glance", "02", "GitHub at a Glance", ""),
-        ("snake", "03", "Contribution Activity", "the snake is hungry"),
-        ("breakdown", "04", "Detailed Profile Breakdown", ""),
-        ("trophies", "05", "Trophies", ""),
-        ("stack", "06", "Tech Stack", ""),
-        ("work", "07", "Selected Work", "systems with evidence behind them"),
-        ("achievements", "08", "Achievements", ""),
+        ("work", "02", "Selected Work", "systems with evidence behind them"),
+        ("achievements", "03", "Achievements", ""),
+        ("stack", "04", "Tech Stack", ""),
+        ("glance", "05", "GitHub at a Glance", ""),
+        ("snake", "06", "Contribution Activity", "the snake is hungry"),
+        ("breakdown", "07", "Detailed Profile Breakdown", ""),
+        ("trophies", "08", "Trophies", ""),
         ("quote", "09", "Dev Quote of the Day", ""),
         ("connect", "10", "Connect With Me", "say hii back"),
     ]:
         section(slug, num, title, sub)
+    now("building", BLUE, "BUILDING NOW", "Oculyx", "A private fall monitor that runs on your own computer")
+    now("shipped", GREEN, "JUST SHIPPED", "worksthere v1.0.0", "Does your project run on somebody else's computer?")
+    now("portfolio", AMBER, "PORTFOLIO", "After the Fall", "A hand-drawn film that you can scroll through")
     oculyx()
-    card("callshield", "SECURITY  ·  MULTIMODAL", PURPLE, "CallShield",
-         "Real-time voice authenticity and social-engineering defense. Fuses synthetic-voice, speaker and "
-         "scam-language signals into an explainable risk summary.", ["LangGraph", "PyTorch", "Android"],
-         "Android + Windows + web clients")
-    card("graphql", "SECURITY  ·  API", PURPLE, "GraphQL Sentinel",
-         "Runtime GraphQL security gateway with query-complexity controls and policy enforcement that explains "
-         "why a request was blocked. Backed by a published paper.", ["FastAPI", "React", "Docker"],
-         "434 B fragment bomb → 16,403 fields, blocked")
-    card("nids", "SECURITY  ·  ML", PURPLE, "Hybrid AI NIDS",
-         "Network intrusion detection from four fused models (RF, autoencoder, Isolation Forest, LSTM) with PSI "
-         "drift monitoring and a SOC dashboard on CICIDS2017.", ["FastAPI", "React", "CICIDS2017"],
-         "F1 0.9988  ·  FPR 0.0001  ·  0.23 ms/flow")
-    card("robot", "ROBOTICS  ·  AGENTS", AMBER, "Language-to-Action Robot Agent",
-         "A local LLM plans a 6-DOF arm task in MuJoCo, then a ground-truth verifier checks the real outcome and "
-         "retries from measured error.", ["MuJoCo", "Local LLM", "IK control"],
-         "Plan → execute → verify → retry")
-    card("face", "PROVENANCE  ·  WEB3", GREEN, "FaceProof",
-         "Evidence-first image provenance: local face analysis and reverse-image search feed a hashed record "
-         "anchored by a Solidity registry. Not an identity system.", ["Solidity", "OpenCV", "FastAPI"],
-         "Embeddings stay off-chain")
-    card("worksthere", "DEV TOOLING  ·  TRUST", GREEN, "worksthere",
-         "Does your project work on somebody else's computer? One command installs, builds and tests it in an "
-         "empty container, then names what is missing.", ["Python", "Docker", "PyPI"],
-         "100-project study: 41 of 41 WORKS verdicts right")
-    card("taskorbit", "PRODUCT  ·  FULL-STACK", BLUE, "TaskOrbit",
-         "Role-aware delivery workspace: kanban with submission and revision cycles, deadline conflict detection "
-         "and versioned deliverables.", ["React", "TypeScript", "Firebase"],
-         "4 roles  ·  versioned deliverables")
-    card("student", "ML  ·  EXPLAINABLE", GREEN, "Student Performance Intelligence",
-         "Explainable academic risk prediction with TreeSHAP, DiCE counterfactuals and Fairlearn auditing, "
-         "backed by a model card and tests.", ["scikit-learn", "SHAP", "Streamlit"],
-         "Fairness-audited  ·  model card")
-    card("oculyx", "OCULYX  ·  LIVE DEMO", BLUE, "Try Oculyx in the browser",
-         "The real dashboard, playing a recording in place of a camera. The vision model silenced 73 of the "
-         "rule's 91 false alarms, and 13 of 136 real falls with them.", ["React", "TypeScript", "FastAPI"],
-         "About 4 s from fall to alert  ·  RTX 4050 laptop")
-    card("after-the-fall", "PORTFOLIO  ·  INTERACTIVE", AMBER, "After the Fall",
-         "My portfolio, told as a hand-drawn film you scroll through. The film, the ruined city and all ten "
-         "project scenes are painted live in the browser.", ["Next.js", "Three.js", "GSAP"],
-         "Drawn by code  ·  no video file")
+    card("callshield", "SECURITY · MULTIMODAL", PURPLE, "CallShield",
+         "Real-time defense against fake voices and phone scams. Fuses voice, speaker and language signals into "
+         "a risk summary you can read.", ["LangGraph", "PyTorch", "Android"],
+         "Android + Windows + web clients", scene_voice)
+    card("graphql", "SECURITY · API", PURPLE, "GraphQL Sentinel",
+         "A security gateway that limits query complexity, enforces policy and explains why a request was "
+         "blocked. Backed by a published paper.", ["FastAPI", "React", "Docker"],
+         "434 B fragment bomb → 16,403 fields, blocked", scene_query)
+    card("nids", "SECURITY · ML", PURPLE, "Hybrid AI NIDS",
+         "Network intrusion detection from four fused models, with drift monitoring and a SOC dashboard, "
+         "measured on CICIDS2017.", ["FastAPI", "React", "CICIDS2017"],
+         "F1 0.9988 · FPR 0.0001 · 0.23 ms/flow", scene_traffic)
+    card("robot", "ROBOTICS · AGENTS", AMBER, "Language-to-Action Robot Agent",
+         "A local LLM plans a task for a 6-DOF arm in MuJoCo. A verifier checks the real outcome and retries "
+         "from the measured error.", ["MuJoCo", "Local LLM", "IK control"],
+         "Plan → execute → verify → retry", scene_arm)
+    card("face", "PROVENANCE · WEB3", GREEN, "FaceProof",
+         "Evidence-first image provenance: local analysis and reverse-image search feed a hashed record in a "
+         "Solidity registry. Not an identity system.", ["Solidity", "OpenCV", "FastAPI"],
+         "Embeddings stay off-chain", scene_chain)
+    card("oculyx", "OCULYX · LIVE DEMO", BLUE, "Try Oculyx in the browser",
+         "The real dashboard, playing a recording. The vision model silenced 73 of the rule's 91 false alarms, "
+         "and 13 of 136 real falls with them.", ["React", "TypeScript", "FastAPI"],
+         "About 4 s from fall to alert · RTX 4050 laptop", scene_player)
+    card("worksthere", "DEV TOOLING · TRUST", GREEN, "worksthere",
+         "Does your project work on somebody else's computer? One command tries it in an empty container and "
+         "names what is missing.", ["Python", "Docker", "PyPI"],
+         "100-project study: 41 of 41 WORKS verdicts right", scene_terminal)
+    card("taskorbit", "PRODUCT · FULL-STACK", BLUE, "TaskOrbit",
+         "Role-aware delivery workspace: kanban with submission and revision cycles, deadline conflict "
+         "detection and versioned deliverables.", ["React", "TypeScript", "Firebase"],
+         "4 roles · versioned deliverables", scene_kanban)
+    card("student", "ML · EXPLAINABLE", GREEN, "Student Performance Intelligence",
+         "Explainable academic risk prediction with TreeSHAP, DiCE counterfactuals and Fairlearn auditing.",
+         ["scikit-learn", "SHAP", "Streamlit"],
+         "Fairness-audited · model card", scene_shap)
+    card("after-the-fall", "PORTFOLIO · INTERACTIVE", AMBER, "After the Fall",
+         "My portfolio as a hand-drawn film you scroll through. The film, the ruined city and all ten project "
+         "scenes are painted live.", ["Next.js", "Three.js", "GSAP"],
+         "Drawn by code · no video file", scene_city)
     achievements()
 
 
