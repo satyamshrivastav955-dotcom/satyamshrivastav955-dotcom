@@ -667,14 +667,15 @@ def main():
     for slug, num, title, sub in [
         ("about", "01", "About", ""),
         ("work", "02", "Selected Work", "systems with evidence behind them"),
-        ("achievements", "03", "Achievements", ""),
-        ("stack", "04", "Tech Stack", ""),
-        ("glance", "05", "GitHub at a Glance", ""),
-        ("snake", "06", "Contribution Activity", "the snake is hungry"),
-        ("breakdown", "07", "Detailed Profile Breakdown", ""),
-        ("trophies", "08", "Trophies", ""),
-        ("quote", "09", "Dev Quote of the Day", ""),
-        ("connect", "10", "Connect With Me", "say hii back"),
+        ("opensource", "03", "Open Source", "fixes merged into projects other people use"),
+        ("achievements", "04", "Achievements", ""),
+        ("stack", "05", "Tech Stack", ""),
+        ("glance", "06", "GitHub at a Glance", ""),
+        ("snake", "07", "Contribution Activity", "the snake is hungry"),
+        ("breakdown", "08", "Detailed Profile Breakdown", ""),
+        ("trophies", "09", "Trophies", ""),
+        ("quote", "10", "Dev Quote of the Day", ""),
+        ("connect", "11", "Connect With Me", "say hii back"),
     ]:
         section(slug, num, title, sub)
     now("building", BLUE, "BUILDING NOW", "Oculyx", "A private fall monitor that runs on your own computer")

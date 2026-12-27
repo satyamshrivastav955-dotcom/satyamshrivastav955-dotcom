@@ -50,6 +50,33 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 <div align="center"><sub>Everything else is on <a href="https://github.com/satyamshrivastav955-dotcom?tab=repositories">my repositories page</a>.</sub></div>
 
+<img src="./assets/sec-opensource.svg" width="100%" alt="Open Source" />
+
+<table>
+  <tr>
+    <th align="left" width="270">Project</th>
+    <th align="left">What I fixed</th>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/python-pillow/Pillow"><b>Pillow</b></a> <img src="https://img.shields.io/github/stars/python-pillow/Pillow?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Python's main image library</sub></td>
+    <td>Tiny compressed BMP files could take seconds to open. They now load almost instantly. <a href="https://github.com/python-pillow/Pillow/pull/11103">#11103</a></td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/posit-dev/great-tables"><b>great-tables</b></a> <img src="https://img.shields.io/github/stars/posit-dev/great-tables?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Display tables in Python</sub></td>
+    <td>Replaced a confusing error message with one that names the call that went wrong. <a href="https://github.com/posit-dev/great-tables/pull/1451">#1451</a></td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/pikepdf/pikepdf"><b>pikepdf</b></a> <img src="https://img.shields.io/github/stars/pikepdf/pikepdf?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Reads and writes PDFs</sub></td>
+    <td>Fax images inside PDFs now come out in their real palette colours. <a href="https://github.com/pikepdf/pikepdf/pull/806">#806</a></td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/py-pdf/fpdf2"><b>fpdf2</b></a> <img src="https://img.shields.io/github/stars/py-pdf/fpdf2?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Creates PDFs in Python</sub></td>
+    <td>CMYK photos saved as JPEG keep their correct colours. <a href="https://github.com/py-pdf/fpdf2/pull/2355">#2355</a><br/>A colour profile that does not match its image is now ignored. <a href="https://github.com/py-pdf/fpdf2/pull/2356">#2356</a></td>
+  </tr>
+</table>
+
+<div align="center"><sub>See <a href="https://github.com/search?q=author%3Asatyamshrivastav955-dotcom+is%3Apr+is%3Amerged&type=pullrequests">all my merged pull requests</a>.</sub></div>
+
 <img src="./assets/sec-achievements.svg" width="100%" alt="Achievements" />
 
 <img src="./assets/achievements.svg" width="100%" alt="2 national hackathon wins, 4 publications, 2 certifications" />
