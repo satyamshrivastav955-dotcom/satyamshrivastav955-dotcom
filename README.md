@@ -54,7 +54,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 <table>
   <tr>
-    <th align="left" width="270">Project</th>
+    <th align="left">Project</th>
     <th align="left">What I fixed</th>
   </tr>
   <tr>
