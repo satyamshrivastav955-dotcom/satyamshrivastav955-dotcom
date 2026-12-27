@@ -62,6 +62,10 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
     <td>Tiny compressed BMP files could take seconds to open. They now load almost instantly. <a href="https://github.com/python-pillow/Pillow/pull/11103">#11103</a></td>
   </tr>
   <tr>
+    <td><a href="https://github.com/python-visualization/folium"><b>folium</b></a> <img src="https://img.shields.io/github/stars/python-visualization/folium?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Interactive maps in Python</sub></td>
+    <td>A stylesheet could silently replace a script with the same name, so a map button went missing. Both are now kept. <a href="https://github.com/python-visualization/folium/pull/2509">#2509</a></td>
+  </tr>
+  <tr>
     <td><a href="https://github.com/posit-dev/great-tables"><b>great-tables</b></a> <img src="https://img.shields.io/github/stars/posit-dev/great-tables?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Display tables in Python</sub></td>
     <td>Replaced a confusing error message with one that names the call that went wrong. <a href="https://github.com/posit-dev/great-tables/pull/1451">#1451</a></td>
   </tr>
