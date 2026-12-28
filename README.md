@@ -75,7 +75,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
   </tr>
   <tr>
     <td><a href="https://github.com/py-pdf/fpdf2"><b>fpdf2</b></a> <img src="https://img.shields.io/github/stars/py-pdf/fpdf2?style=flat-square&label=stars&color=30363d&labelColor=161b22" alt="Stars" /><br/><sub>Creates PDFs in Python</sub></td>
-    <td>CMYK photos saved as JPEG keep their correct colours. <a href="https://github.com/py-pdf/fpdf2/pull/2355">#2355</a><br/>A colour profile that does not match its image is now ignored. <a href="https://github.com/py-pdf/fpdf2/pull/2356">#2356</a></td>
+    <td>CMYK photos saved as JPEG keep their correct colours. <a href="https://github.com/py-pdf/fpdf2/pull/2355">#2355</a><br/>A colour profile that does not match its image is now ignored. <a href="https://github.com/py-pdf/fpdf2/pull/2356">#2356</a><br/>Letter spacing and stretch now take effect inside a temporary style block. <a href="https://github.com/py-pdf/fpdf2/pull/2358">#2358</a><br/>Switching text back to filled now works instead of staying outlined. <a href="https://github.com/py-pdf/fpdf2/pull/2360">#2360</a></td>
   </tr>
 </table>
 
