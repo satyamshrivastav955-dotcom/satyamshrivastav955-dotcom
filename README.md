@@ -97,6 +97,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 <a href="https://drive.google.com/file/d/1wnBBS0csNmgErU8fvhxzcZLhb9mfUzfB/view?usp=drivesdk">StudAI</a> ·
 <a href="https://drive.google.com/file/d/1_dsa2roFZOKkklzkFmsisiSkdqACwhjJ/view?usp=drivesdk">InnovaHack</a><br/>
 <b>Papers:</b>
+<a href="https://doi.org/10.1049/icp.2026.3968">GraphQL threat detection, IET 2026</a> ·
 <a href="https://drive.google.com/file/d/1UCG-AVRCVX-AOmXhCsDqAuGT0EToVZ4q/view?usp=drivesdk">NASA journal</a> ·
 <a href="https://drive.google.com/file/d/1HHzw4yg203f52CLRhzghn-iNG5n5Hgp1/view?usp=drivesdk">GraphQL AI, ICNGCIS25</a> ·
 <a href="https://drive.google.com/file/d/1v-jaZ8d4oVey-okqdeLjXFkMbgsP6hMc/view?usp=drivesdk">MediSmart, ICETMIS25</a> ·
