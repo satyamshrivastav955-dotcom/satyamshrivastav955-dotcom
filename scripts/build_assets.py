@@ -272,7 +272,7 @@ def hero():
               f'<animate attributeName="r" values="4;16;4" dur="{3 + i % 3}s" begin="{i * 0.4}s" repeatCount="indefinite"/>'
               f'<animate attributeName="stroke-opacity" values="0.6;0;0.6" dur="{3 + i % 3}s" begin="{i * 0.4}s" repeatCount="indefinite"/>'
               f'</circle>')
-    stats = [("2×", "National hackathon\n1st prize"), ("4", "Peer-reviewed\npublications"),
+    stats = [("2×", "National hackathon\n1st prize"), ("5", "Peer-reviewed\npublications"),
              ("10", "Systems designed\nand shipped"), ("199", "Tests passing in\nGraphQL Sentinel")]
     s = ""
     for i, (n, l) in enumerate(stats):
@@ -638,7 +638,7 @@ def achievements():
     panels = [
         (BLUE, "HACKATHONS", "2×", "National 1st prize", ["CIH '26", "Ikigai '26"],
          "Also: ISRO, Vicodathon, ET AI, StudAI, InnovaHack"),
-        (PURPLE, "RESEARCH", "4", "Peer-reviewed papers", ["NASA journal", "GraphQL AI security"],
+        (PURPLE, "RESEARCH", "5", "Peer-reviewed papers", ["NASA journal", "GraphQL AI security"],
          "Also: MediSmart, Finance OCR"),
         (GREEN, "CERTIFICATIONS", "2", "Completed certifications", ["AWS Cloud Technology Consultant", "Fintech Innovations Consultant"],
          "AWS and Fintech, both completed"),

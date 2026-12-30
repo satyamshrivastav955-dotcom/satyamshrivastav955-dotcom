@@ -83,7 +83,7 @@ I build AI systems and security tooling: computer vision, efficient multimodal i
 
 <img src="./assets/sec-achievements.svg" width="100%" alt="Achievements" />
 
-<img src="./assets/achievements.svg" width="100%" alt="2 national hackathon wins, 4 publications, 2 certifications" />
+<img src="./assets/achievements.svg" width="100%" alt="2 national hackathon wins, 5 publications, 2 certifications" />
 
 <div align="center">
 
